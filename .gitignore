@@ -1,0 +1,120 @@
+# ============================================================================
+# BT0639 — Robust Multimodal Depression Detection
+# .gitignore
+#
+# Added at the START of Phase 2, before any dataset or checkpoint touches the
+# repository, so that nothing restricted or large can be committed by accident.
+# Master prompt: "Do not commit datasets, private recordings, model secrets,
+# or large checkpoints to Git."
+# ============================================================================
+
+# ---- Datasets and derived features (RESTRICTED / LARGE) --------------------
+# DAIC-WOZ, E-DAIC, StudentSADD and Moodable are all under data-use agreements.
+# None of their contents may ever enter version control.
+#
+# Pattern note: `data/*` excludes the *direct children* of data/ (including the
+# raw/ and processed/ directories and everything beneath them), while leaving
+# data/ itself untracked-but-present so a README can be committed there. Using
+# `data/` instead would make the negation below impossible -- git cannot
+# re-include a file whose parent directory is excluded.
+data/*
+!data/README.md
+
+checkpoints/*
+!checkpoints/README.md
+
+results/*
+!results/README.md
+# Aggregate tables that back a reported number ARE tracked, so a number in the
+# report can always be traced back to the run that produced it. Raw per-sample
+# predictions stay ignored (they are large and contain participant-level data).
+!results/summaries
+
+# Belt-and-braces: catch DAIC-WOZ files even if someone drops them at the root.
+*_TRANSCRIPT.csv
+*_COVAREP.csv
+*_CLNF*.txt
+*_OpenFace*.txt
+*_AUDIO.wav
+*_FORMANT.csv
+*[0-9][0-9][0-9]_P/
+*[0-9][0-9][0-9]_A/
+
+# Derived tensors / arrays
+*.npz
+*.npy
+*.parquet
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+
+# Model artifacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+
+# ---- Secrets ---------------------------------------------------------------
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+credentials.json
+
+# ---- Python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ---- Virtual environments --------------------------------------------------
+.venv/
+venv/
+env/
+ENV/
+
+# ---- Test / lint / type caches ---------------------------------------------
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.hypothesis/
+
+# ---- Jupyter ---------------------------------------------------------------
+.ipynb_checkpoints/
+*.ipynb.lock
+
+# ---- Experiment tracking ---------------------------------------------------
+wandb/
+lightning_logs/
+mlruns/
+outputs/
+
+# ---- Frontend (Phase 6) ----------------------------------------------------
+node_modules/
+frontend/dist/
+frontend/build/
+*.tsbuildinfo
+.vite/
+
+# ---- Editors / OS ----------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store

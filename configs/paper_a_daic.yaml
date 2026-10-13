@@ -1,0 +1,78 @@
+# Paper A on DAIC-WOZ -- PRIMARY configuration.
+#
+# This encodes the Phase 1 decisions of 2026-10-13:
+#   A10: architecture follows the authors' RELEASED CODE, not the paper text
+#        (the paper's stated conv/LSTM shapes cannot produce its own output).
+#   A11: splits are the OFFICIAL DAIC-WOZ participant splits, not the code's
+#        random stratified 80/20.
+# Every divergence from the paper text is listed in docs/deviations.md.
+
+_base_: base.yaml
+
+experiment: paper_a_daic_woz
+dataset: daic_woz
+dataset_root: data/raw/daic_woz
+label_space: phq8_daic
+
+split:
+  # "official" = train/dev/full_test participant CSVs shipped with DAIC-WOZ.
+  # The released code instead uses train_test_split(0.2, seed=42) and has no test
+  # set at all; run that protocol as an explicit comparison, never by accident.
+  protocol: official
+  dev_used_for: [threshold_calibration, early_stopping]
+
+visual:
+  representation: clnf_3d_68          # DAIC-WOZ column set
+  pseudo_images:
+    frames: 16
+    image_size: 224
+    sampling: first                   # A10: code takes arr[0:16], not a uniform sample
+    pad: zero                         # A10: code zero-pads, it does not repeat
+
+model:
+  conv_channels: [32, 64, 128]
+  pool_after_conv: [0, 1]             # max-pool after conv1 and conv2 only
+  head: adaptive_avg_pool             # :: (1,1) -> 128-d; resolves the impossible "flatten"
+  lstm:
+    input_size: 128
+    hidden_size: 128
+    num_layers: 1                     # paper says 2; code has 1
+    bidirectional: false              # paper section 4.2.3 says bidirectional; code is not
+  dropout: 0.5
+  classifier: single_logit            # Linear(128, 1) + BCEWithLogits, not 2-way softmax
+
+loss:
+  # The released code SUMs a class-weighted BCE and an UNWEIGHTED focal term.
+  bce:
+    enabled: true
+    pos_weight: auto                  # N_neg / N_pos, computed on the TRAIN split only
+  focal:
+    enabled: true
+    gamma: 2.0
+    class_weighted: false             # paper's equation weights it; the code does not
+  combine: sum
+
+optimiser:
+  name: adam
+  lr: 0.0001
+  weight_decay: 0.0
+
+training:
+  batch_size: 32
+  epochs: 50
+  early_stopping_patience: 10
+  grad_clip: 1.0
+
+threshold:
+  search_range: [0.1, 0.9]
+  steps: 100
+  # Calibrated on dev ONLY. Never on test -- that would be fitting the metric
+  # you then report.
+  calibrated_on: dev
+
+evaluation:
+  # Paper A reports DAIC-WOZ at participant level (support 33) and E-DAIC at frame
+  # level (support ~102,150). These are not comparable; the results table must
+  # carry the granularity column.
+  granularity: participant
+  metrics: [f1_macro, precision, recall, specificity, balanced_accuracy, roc_auc, pr_auc]

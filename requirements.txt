@@ -3,3 +3,14 @@ numpy
 pandas
 scikit-learn
 transformers   # only needed for feature extraction (text)
+
+# --- added in Phase 2 (2026-10-13) -------------------------------------------
+# Additions only: the five lines above are the original file, unchanged.
+pyyaml           # config loading (src/config.py)
+tqdm             # progress reporting in long runs
+opencv-python    # pseudo-image resize (src/preprocessing/pseudo_images.py)
+pytest           # test suite (tests/)
+
+# Exact resolved versions for reproducibility: see requirements-lock.txt
+# (generated with `pip freeze`, Python 3.12.10).
+

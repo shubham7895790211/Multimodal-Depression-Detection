@@ -1,0 +1,19 @@
+# Shared defaults for every experiment. Do not run this file directly --
+# it is a _base_ for the per-experiment configs.
+seed: 42
+segments: 16            # K segments per modality, matching the repo baseline
+
+paths:
+  data_raw: data/raw
+  data_processed: data/processed
+  checkpoints: checkpoints
+  results: results
+
+runtime:
+  device: cpu           # no CUDA on this machine; see docs/dependency_and_compute_audit.md
+  num_workers: 0        # Windows + small datasets: 0 avoids spawn overhead
+  deterministic: true
+
+logging:
+  level: INFO
+  save_predictions: true   # required for every reported number

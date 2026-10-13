@@ -1,0 +1,41 @@
+# Paper A -- PAPER-TEXT variant, for ablation only.
+#
+# Decision A10 kept the released code as the primary implementation because the
+# paper's stated architecture cannot produce its own stated 128-d output. But the
+# disagreement is real, and it is cheap to measure. This config runs the paper's
+# *text* as written, so the contradiction becomes a result instead of an argument.
+#
+# Deviations from the primary config, and the paper text each one follows:
+#   * 2 stacked LSTM layers x 64 hidden  (paper section 3.1.2)
+#   * bidirectional LSTM                 (paper section 4.2.3)
+#   * uniform frame sampling             (paper: "16 uniformly sampled")
+#   * repeat-pad short sequences         (paper: "repeated to length 16")
+#   * class-weighted focal loss          (paper's loss equation)
+#   * BatchNorm after each conv          (paper describes it)
+#
+# The pseudo-image interpolation stays as the code's cv2.resize: the paper does not
+# define an alternative, so there is nothing to vary.
+
+_base_: paper_a_daic.yaml
+
+experiment: paper_a_daic_woz_papertext
+variant_of: paper_a_daic_woz
+variant_reason: >
+  Paper A's text and its released code disagree on architecture, sampling and loss
+  weighting. Primary = code (A10). This arm = text, so the gap is measurable.
+
+visual:
+  pseudo_images:
+    sampling: uniform
+    pad: repeat
+
+model:
+  conv_batchnorm: true
+  lstm:
+    hidden_size: 64
+    num_layers: 2
+    bidirectional: true
+
+loss:
+  focal:
+    class_weighted: true
