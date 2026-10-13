@@ -1,0 +1,5 @@
+torch
+numpy
+pandas
+scikit-learn
+transformers   # only needed for feature extraction (text)
