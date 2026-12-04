@@ -80,10 +80,13 @@ def load_clnf_landmarks(
     if not path.exists():
         raise FileNotFoundError(f"landmark file not found: {path}")
 
-    # Whitespace-delimited with a header row. comment='#' tolerates the leading
-    # comment block some tool versions emit.
-    df = pd.read_csv(path, sep=r"\s+", comment="#", engine="python")
-    df.columns = [str(c).strip() for c in df.columns]
+    # Delimiter-sniffed read: the real DAIC-WOZ files are comma-separated with
+    # capitalized headers (frame,timestamp, confidence, success, x_0,...,z_67),
+    # while the synthetic test files are space-separated. sep=None lets the
+    # python engine detect either. comment='#' tolerates the leading comment
+    # block some tool versions emit.
+    df = pd.read_csv(path, sep=None, comment="#", engine="python")
+    df.columns = [str(c).strip().lower().rstrip(",") for c in df.columns]
 
     grouped = landmark_columns(df.columns)
     counts = {axis: len(cols) for axis, cols in grouped.items()}

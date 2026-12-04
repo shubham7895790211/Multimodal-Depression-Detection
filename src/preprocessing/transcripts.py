@@ -19,8 +19,14 @@ from typing import List, Tuple
 
 import pandas as pd
 
-# Re-exported from the baseline so downstream code has one import site.
-from ..extract_features import participant_segments, time_mask  # noqa: F401
+# Re-exported from the baseline so downstream code has one import site, and so a
+# single TranscriptError class object is shared: callers catching this class must
+# also catch what participant_segments raises.
+from ..extract_features import (  # noqa: F401
+    TranscriptError,
+    participant_segments,
+    time_mask,
+)
 
 __all__ = [
     "TranscriptError",
@@ -30,10 +36,6 @@ __all__ = [
     "time_mask",
     "validate_transcript",
 ]
-
-
-class TranscriptError(ValueError):
-    """The transcript is missing, malformed, or has no usable participant speech."""
 
 
 def segment_spans(path: Path | str) -> List[Tuple[float, float]]:

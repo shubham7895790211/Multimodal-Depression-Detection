@@ -84,3 +84,59 @@ class LandmarkCNNLSTM(nn.Module):
         feat = self.cnn(frames.reshape(b * t, c, h, w)).reshape(b, t, 128)
         seq, _ = self.lstm(feat)
         return self.classifier(seq[:, -1]), feat
+
+
+class PaperACNNLSTM(nn.Module):
+    """Config-driven Paper A CNN-LSTM matching ``configs/paper_a_daic.yaml``.
+
+    Uses 3 conv blocks (channels ``[32, 64, 128]``) with max-pooling after
+    configured layers, ``AdaptiveAvgPool2d((1, 1))``, a single-layer LSTM, and a
+    single-logit linear head for ``BCEWithLogitsLoss``.
+    """
+
+    def __init__(
+        self,
+        conv_channels: tuple[int, ...] = (32, 64, 128),
+        pool_after_conv: tuple[int, ...] = (0, 1),
+        lstm_hidden: int = 128,
+        lstm_layers: int = 1,
+        bidirectional: bool = False,
+        dropout: float = 0.5,
+    ) -> None:
+        super().__init__()
+        layers: list[nn.Module] = []
+        in_ch = 3
+        pool_set = set(pool_after_conv)
+        for idx, out_ch in enumerate(conv_channels):
+            layers.extend(
+                [
+                    nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1),
+                    nn.BatchNorm2d(out_ch),
+                    nn.ReLU(),
+                ]
+            )
+            if idx in pool_set:
+                layers.append(nn.MaxPool2d(2))
+            in_ch = out_ch
+        layers.extend([nn.AdaptiveAvgPool2d((1, 1)), nn.Flatten()])
+        self.cnn = nn.Sequential(*layers)
+
+        self.lstm = nn.LSTM(
+            input_size=in_ch,
+            hidden_size=lstm_hidden,
+            num_layers=lstm_layers,
+            batch_first=True,
+            bidirectional=bidirectional,
+            dropout=dropout if lstm_layers > 1 else 0.0,
+        )
+        feat_dim = lstm_hidden * (2 if bidirectional else 1)
+        self.classifier = nn.Sequential(nn.Dropout(dropout), nn.Linear(feat_dim, 1))
+
+    def forward(self, frames: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """frames: ``(B, T, 3, H, W)`` -> ``(logits (B, 1), frame_features (B, T, C))``."""
+        if frames.ndim != 5 or frames.shape[2] != 3:
+            raise ValueError("Expected frames with shape (B,T,3,H,W).")
+        b, t, c, h, w = frames.shape
+        feat = self.cnn(frames.reshape(b * t, c, h, w)).reshape(b, t, -1)
+        seq, _ = self.lstm(feat)
+        return self.classifier(seq[:, -1]), feat

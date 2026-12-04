@@ -1,0 +1,8 @@
+,mean,std,granularity
+f1_macro,0.55,,participant
+precision,0.364,,participant
+recall,0.571,,participant
+specificity,0.576,,participant
+balanced_accuracy,0.574,,participant
+auc,0.578,,participant
+pr_auc,0.393,,participant
