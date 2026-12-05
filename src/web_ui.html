@@ -203,6 +203,7 @@
         <button id="btnChatAnalyze" class="btn-secondary">Analyze Now</button>
         <button id="btnChatReset" class="btn-secondary">Restart</button>
       </div>
+      <div id="chatModeStatus" style="margin-top:6px; font-size:0.8rem; color:#94a3b8;"></div>
       <div id="chatResult" class="result"></div>
     </div>
 
@@ -404,6 +405,7 @@
         ? INTERVIEW_QUESTIONS[chatTurn]
         : 'Thank you—the interview check-in is complete. Reviewing your conversation below.';
       let botReply = fallback;
+      const statusEl = document.getElementById('chatModeStatus');
       try {
         const r = await fetch('/api/chat_reply', {
           method: 'POST',
@@ -412,7 +414,15 @@
         });
         const rData = await r.json();
         if (rData.reply) botReply = rData.reply;
-      } catch (_) {}
+        if (rData.source === 'llm') {
+          statusEl.textContent = `Interviewer mode: Live LLM (${rData.model})`;
+        } else {
+          const detail = rData.error || rData.reason || 'unconfigured';
+          statusEl.textContent = `Interviewer mode: Scripted fallback (${detail})`;
+        }
+      } catch (err) {
+        statusEl.textContent = `Interviewer mode: Scripted fallback (${err})`;
+      }
       chatHistory.push({ role: 'assistant', content: botReply });
       appendChat('bot', botReply);
       speakQuestion(botReply);
