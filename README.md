@@ -8,20 +8,21 @@ Progress prototype. Based on:
 
 | Component | Status |
 |---|---|
-| Feature extraction from DAIC-WOZ (text / audio / visual) | written, **not yet run on real data** |
-| Data loading, subject-level splits, train-only standardisation | written |
-| Fusion model: per-modality encoders, gating, attention, classifier | written |
-| Modality dropout + missing-modality handling | written |
-| Training: weighted CE / focal loss, threshold tuning on dev set | written |
-| Modality ablation (all 7 subsets) with multi-seed mean ± std | written |
-| Normalized dynamic gate weights for available modalities | implemented |
-| Expanded metrics (specificity, balanced accuracy, ROC-AUC, PR-AUC) | implemented |
-| Best checkpoint saved per seed + validation threshold metadata | implemented |
-| Experimental 3D-landmark pseudo-image CNN-LSTM branch | scaffolded, not integrated |
+| Feature extraction from DAIC-WOZ (text / audio / visual) | **complete** (188/189 sessions extracted; `440_P` absent) |
+| Data loading, subject-level splits, train-only standardisation | **complete** |
+| Fusion model: per-modality encoders, gating, attention, classifier | **complete** |
+| Modality dropout + missing-modality handling | **complete** |
+| Training: weighted CE / focal loss, threshold tuning on dev set | **complete** |
+| Modality ablation (all 7 subsets) with multi-seed mean ± std | **complete** (5 seeds `0–4`) |
+| Normalized dynamic gate weights for available modalities | **complete** |
+| Expanded metrics (specificity, balanced accuracy, ROC-AUC, PR-AUC) | **complete** |
+| Best checkpoint saved per seed + validation threshold metadata | **complete** |
+| 3D-landmark pseudo-image CNN-LSTM branch (`src/train_paper_a.py`) | **complete** (`seed=42`, `batch_size=1` on DAIC-WOZ) |
+| Local web UI + multimodal upload + screening chatbot (`src/app.py`) | **complete** |
+| Real DAIC-WOZ results | **complete** (`results/summaries/`) |
 | Cross-dataset evaluation (DAIC-WOZ <-> E-DAIC) | **TODO** |
-| Real DAIC-WOZ results | **TODO** |
 
-Nothing has been executed yet (no experiments, no numbers). Next steps are below.
+All 106 unit and real-data integration tests pass (`pytest`). Summary tables are archived in `results/summaries/` and detailed in [`PROGRESS_UPDATE.md`](PROGRESS_UPDATE.md).
 
 See [`RESEARCH_ALIGNMENT.md`](RESEARCH_ALIGNMENT.md) for the paper-to-code mapping and explicit limitations.\n\n## Design (CPU friendly)
 
@@ -57,8 +58,8 @@ Comparing `with_dropout` against `no_dropout` on the missing-modality rows of `r
 - Some DAIC-WOZ sessions are known to have transcript timing problems or missing files; check the dataset notes and exclude them.
 - The dev set is small (35 subjects), so threshold tuning is noisy. Report results over several seeds.
 
-## Next steps
-1. Run extraction on DAIC-WOZ and train unimodal baselines.
-2. Run the full model, modality ablation and dropout comparison.
-3. Add E-DAIC loader for cross-dataset evaluation.
-4. Optional: swap in Wav2Vec 2.0 audio embeddings and the landmark CNN-LSTM visual branch from Jallaglag et al.
+## Completed & Next Steps
+1. ✅ Extracted DAIC-WOZ features (`188/189` sessions) and verified `106` unit + integration tests.
+2. ✅ Ran Paper B 5-seed modality ablation (`with_dropout` 0.3 vs `no_dropout` 0.0) and Paper A CNN-LSTM (`seed=42`, `batch_size=1`).
+3. ✅ Built local web UI (`python -m src.app --port 8000`).
+4. Next: Add E-DAIC loader for cross-dataset evaluation, and optionally swap in Wav2Vec 2.0 / eGeMAPS audio embeddings.

@@ -1,6 +1,6 @@
 # Architecture Comparison and Implementation Gap Analysis (Phase 1, Deliverable 2)
 
-Status: **analysis only, nothing implemented, no results claimed.**
+Status: **Phase 1 baseline analysis (2026-10-13). Implementation & real DAIC-WOZ results are now complete** — see `PROGRESS_UPDATE.md`, `RESEARCH_ALIGNMENT.md`, and `results/summaries/`.
 Companion documents: `research_methodology.md` (paper facts), `unresolved_details.md`
 (contradictions), `dependency_and_compute_audit.md`, `implementation_plan.md`.
 

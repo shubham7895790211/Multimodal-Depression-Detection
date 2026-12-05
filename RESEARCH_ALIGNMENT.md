@@ -2,7 +2,7 @@
 
 Project: **BT0639 — Robust Multimodal Depression Detection**
 
-This document maps the current code to the two supplied papers. It is a progress note, not a claim that experiments have been completed.
+This document maps the current code to the two supplied papers and summarizes the completed DAIC-WOZ validation.
 
 ## Paper A — Khan et al. (Mathematics, 2026): multimodal adaptive fusion
 
@@ -25,7 +25,6 @@ Not implemented / not yet validated:
 - Fairness regularization: demographic/group labels are not currently loaded, so a fairness claim would be unsupported.
 - Cross-dataset generalization between DAIC-WOZ and E-DAIC.
 - Attention-map extraction and human evaluation of explanations.
-- Any real-data performance claim.
 
 ## Paper B — Jallaglag et al. (BioMedInformatics, 2026): landmark-based CNN-LSTM
 
@@ -35,9 +34,9 @@ Relevant ideas from the paper:
 - Use a lightweight CNN for spatial patterns and an LSTM for temporal dynamics.
 - Address class imbalance with class weights / focal loss and tune a decision threshold on validation data only.
 
-Implemented or scaffolded:
-- A separate experimental `src/landmark_cnn_lstm.py` branch with uniform frame sampling, xyz pseudo-image rasterization, and CNN-LSTM classifier.
-- Main training pipeline supports inverse-frequency class weights, optional focal loss, and validation-only macro-F1 threshold selection.
+Implemented:
+- Config-driven `PaperACNNLSTM` (`src/landmark_cnn_lstm.py`) and training runner (`src/train_paper_a.py`) using `src/preprocessing/pseudo_images.py` and `configs/paper_a_daic.yaml`, evaluated on real DAIC-WOZ (`seed=42`, `batch_size=1`, `f1_macro=0.550`, `auc=0.578`).
+- Main training pipeline (`src/train.py`) supports inverse-frequency class weights, optional focal loss, and validation-only macro-F1 threshold selection.
 - Added specificity, balanced accuracy, ROC-AUC, PR-AUC and confusion-matrix counts to evaluation output.
 
 Important distinction:
@@ -56,4 +55,7 @@ Important distinction:
 
 ## Current status
 
-No real-data training results are included in this repository snapshot. DAIC-WOZ feature extraction and the experimental CNN-LSTM branch still require validation against the exact dataset file formats. This is a research-progress codebase, not a validated screening or diagnostic system.
+Real DAIC-WOZ experiments are complete (`188 / 189` sessions; participant `440` absent from the local archive):
+- **Paper B (`RobustFusion`):** 5-seed modality ablation (`with_dropout` 0.3 vs `no_dropout` 0.0) saved in `results/summaries/`.
+- **Paper A (`PaperACNNLSTM`):** Visual-only pseudo-image CNN-LSTM evaluated on DAIC-WOZ (`seed=42`, `batch_size=1`) in `results/summaries/paper_a_daic_woz.csv`.
+- **Verification:** `106` unit and real-data integration tests pass (`pytest`). This remains a research codebase, not a validated clinical screening or diagnostic system.

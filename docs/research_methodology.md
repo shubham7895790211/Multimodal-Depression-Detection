@@ -1,7 +1,7 @@
 # Research Methodology Extraction (Phase 1, Deliverable 1)
 
 Project: **BT0639 — Robust Multimodal Depression Detection**
-Status of this document: **extraction only. No experiments have been run, no results are claimed.**
+Status of this document: **Phase 1 methodology extraction (2026-10-13). Subsequent implementation and real DAIC-WOZ results are recorded in `PROGRESS_UPDATE.md` and `results/summaries/`.**
 
 Labels used throughout:
 

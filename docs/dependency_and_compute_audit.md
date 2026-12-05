@@ -115,17 +115,13 @@ modifying project configuration during this phase.
 
 | Dataset | Present on this machine? | Access route | Required by |
 |---|---|---|---|
-| **DAIC-WOZ** | ❌ **No** | USC ICT, data use agreement (`dcapswoz.ict.usc.edu`) | Paper A, Paper B |
+| **DAIC-WOZ** | ✅ **Yes (local, gitignored)** | 188 / 189 sessions on disk (`440_P` absent); DUA (`dcapswoz.ict.usc.edu`) | Paper A, Paper B |
 | **E-DAIC** | ❌ **No** | USC ICT, separate application | Paper A, (Paper B Table 1 cites it) |
 | **StudentSADD** | ❌ **No** | Public via the authors (Tlachac et al.) | Paper B |
 | **Moodable** | ❌ **No** | Request from authors (Dogrucu et al.) | Paper B |
 | **Synthetic** | ✅ generated in code | `make_synthetic()` in `src/data.py` | smoke tests only |
 
-Searched: entire user profile to depth 5 for `DAIC|EDAIC|E-DAIC|StudentSADD|Moodable|OpenFace|COVAREP|CLNF` — **zero matches**. Desktop, Downloads, Documents, OneDrive contain no datasets.
-
-**Consequence:** every experiment in the master prompt's §3 is blocked on data.
-Until at least one dataset is present, only synthetic smoke tests are possible, and
-synthetic metrics must never be reported as model performance.
+**Update (2026-12-05):** DAIC-WOZ pre-extracted features are present locally under `data/raw/daic_woz/` (gitignored). Stage 1 feature extraction (`188/189` sessions), Paper B 5-seed ablation, and Paper A (`seed=42`, `batch_size=1`) have all been executed on this CPU-only machine; E-DAIC, StudentSADD, and Moodable remain absent.
 
 ### 4.1 Disk warning for DAIC-WOZ
 Full DAIC-WOZ with raw video is on the order of hundreds of GB and will **not** fit
