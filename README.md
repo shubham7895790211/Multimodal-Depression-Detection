@@ -20,7 +20,7 @@ Progress prototype. Based on:
 | 3D-landmark pseudo-image CNN-LSTM branch (`src/train_paper_a.py`) | **complete** (`seed=42`, `batch_size=1` on DAIC-WOZ) |
 | Local web UI + multimodal upload + screening chatbot (`src/app.py`) | **complete** |
 | Real DAIC-WOZ results | **complete** (`results/summaries/`) |
-| Cross-dataset evaluation (DAIC-WOZ <-> E-DAIC) | **TODO** |
+| Cross-dataset evaluation (DAIC-WOZ <-> E-DAIC) | Future work (requires separate E-DAIC DUA) |
 
 All 106 unit and real-data integration tests pass (`pytest`). Summary tables are archived in `results/summaries/` and detailed in [`PROGRESS_UPDATE.md`](PROGRESS_UPDATE.md).
 
@@ -58,8 +58,8 @@ Comparing `with_dropout` against `no_dropout` on the missing-modality rows of `r
 - Some DAIC-WOZ sessions are known to have transcript timing problems or missing files; check the dataset notes and exclude them.
 - The dev set is small (35 subjects), so threshold tuning is noisy. Report results over several seeds.
 
-## Completed & Next Steps
+## Completed Milestones & Optional Future Work
 1. ✅ Extracted DAIC-WOZ features (`188/189` sessions) and verified `106` unit + integration tests.
 2. ✅ Ran Paper B 5-seed modality ablation (`with_dropout` 0.3 vs `no_dropout` 0.0) and Paper A CNN-LSTM (`seed=42`, `batch_size=1`).
 3. ✅ Built local web UI (`python -m src.app --port 8000`).
-4. Next: Add E-DAIC loader for cross-dataset evaluation, and optionally swap in Wav2Vec 2.0 / eGeMAPS audio embeddings.
+4. **Future Work (Optional):** Cross-dataset evaluation on E-DAIC (if acquired under a separate DUA) and modern audio embeddings (Wav2Vec 2.0 / eGeMAPS).
