@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BT0639 Multimodal Depression Detection — Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
+    .banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--accent); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    select, textarea, button {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 0.92rem;
+    }
+    textarea { min-height: 92px; resize: vertical; font-family: inherit; }
+    .checks { display: flex; gap: 14px; margin: 8px 0 14px; flex-wrap: wrap; }
+    .checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
+    .checks input { width: auto; }
+    button {
+      margin-top: 10px;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .result {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .pill.pos { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .pill.neg { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .bar-row { margin-top: 8px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); }
+    .bar-track { height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .chat-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .msg { padding: 8px 12px; border-radius: 8px; max-width: 82%; font-size: 0.9rem; }
+    .msg.bot { background: #1e293b; align-self: flex-start; border: 1px solid var(--border); }
+    .msg.user { background: #0369a1; align-self: flex-end; color: #f8fafc; }
+    .chat-controls { display: flex; gap: 8px; }
+    .chat-controls input {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 0.92rem;
+    }
+    .chat-controls button { width: auto; margin-top: 0; padding: 9px 14px; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .crisis-alert {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>BT0639 Multimodal Depression Detection</h1>
+    <p class="subtitle">Local evaluation UI for Paper B (<code>RobustFusion</code>) &amp; Paper A (<code>PaperACNNLSTM</code>) on DAIC-WOZ</p>
+    <div class="banner">
+      <strong>Research Prototype Notice:</strong> Trained on 107 DAIC-WOZ interviews. Outputs reflect statistical patterns on benchmark features, not a clinical diagnosis.
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Test Held-Out Participant (DAIC-WOZ)</h2>
+        <label for="modelSelect">Model Checkpoint</label>
+        <select id="modelSelect">
+          <option value="with_dropout">Paper B — With Modality Dropout (0.3, seed 2)</option>
+          <option value="no_dropout">Paper B — Without Modality Dropout (0.0, seed 1)</option>
+        </select>
+
+        <label for="pidSelect">Participant (Held-Out Test Split, n=47)</label>
+        <select id="pidSelect"></select>
+
+        <label>Active Modalities (Toggle to test missing-modality robustness)</label>
+        <div class="checks">
+          <label><input type="checkbox" id="modText" checked /> Text</label>
+          <label><input type="checkbox" id="modAudio" checked /> Audio</label>
+          <label><input type="checkbox" id="modVisual" checked /> Visual</label>
+        </div>
+
+        <button id="btnPredictPid">Run Participant Prediction</button>
+        <div id="pidResult" class="result"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Custom Multimodal Session Upload</h2>
+        <label for="uploadModelSelect">Model Checkpoint</label>
+        <select id="uploadModelSelect">
+          <option value="with_dropout">Paper B — With Modality Dropout (0.3, seed 2)</option>
+          <option value="no_dropout">Paper B — Without Modality Dropout (0.0, seed 1)</option>
+        </select>
+
+        <label for="fileTranscript">Text / Transcript (<code>.txt</code> or <code>*_TRANSCRIPT.csv</code>, optional)</label>
+        <input type="file" id="fileTranscript" accept=".txt,.csv,.tsv,.md" />
+
+        <label for="fileCovarep">Audio Features (<code>*_COVAREP.csv</code>, optional)</label>
+        <input type="file" id="fileCovarep" accept=".csv" />
+
+        <label for="fileClnf">Visual 3D Landmarks (<code>*_CLNF_features3D.txt</code>, optional)</label>
+        <input type="file" id="fileClnf" accept=".txt,.csv" />
+
+        <button id="btnPredictUpload">Run Multimodal Prediction</button>
+        <div id="uploadResult" class="result"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <h2>3. Conversational Screening Chatbot (Ellie-Style Multi-Turn Interview)</h2>
+      <p class="subtitle" style="margin-bottom:10px;">Simulates a multi-turn clinical screening conversation and analyzes your accumulated responses with <code>DistilRoBERTa + RobustFusion</code> (live score updates after 3+ turns).</p>
+      <div id="chatLog" class="chat-box"></div>
+      <div class="chat-controls">
+        <input type="text" id="chatInput" placeholder="Type your reply and press Enter or Send..." />
+        <button id="btnChatSend">Send</button>
+        <button id="btnChatAnalyze" class="btn-secondary">Analyze Now</button>
+        <button id="btnChatReset" class="btn-secondary">Restart</button>
+      </div>
+      <div id="chatResult" class="result"></div>
+    </div>
+
+    <div class="card">
+      <h2>Held-Out Test Benchmark Summary (DAIC-WOZ, n=47)</h2>
+      <div id="summaryTable">Loading summaries...</div>
+    </div>
+  </div>
+
+  <script>
+    async function loadParticipants() {
+      const res = await fetch('/api/participants');
+      const data = await res.json();
+      const sel = document.getElementById('pidSelect');
+      sel.innerHTML = data.participants.map(p =>
+        `<option value="${p.pid}">PID ${p.pid} (True PHQ-8 Binary: ${p.label === 1 ? 'Depressed (1)' : 'Non-depressed (0)'})</option>`
+      ).join('');
+    }
+
+    async function loadSummaries() {
+      const res = await fetch('/api/summaries');
+      const data = await res.json();
+      let html = '<table><thead><tr><th>Model / Subset</th><th>Macro-F1</th><th>ROC-AUC</th><th>PR-AUC</th></tr></thead><tbody>';
+      for (const row of data.rows) {
+        html += `<tr><td>${row.name}</td><td>${row.f1}</td><td>${row.auc}</td><td>${row.pr_auc}</td></tr>`;
+      }
+      html += '</tbody></table>';
+      document.getElementById('summaryTable').innerHTML = html;
+    }
+
+    function renderWeights(weights) {
+      return Object.entries(weights).map(([m, w]) => {
+        const pct = (w * 100).toFixed(1);
+        return `<div class="bar-row">
+          <div class="bar-head"><span>Gate weight: ${m}</span><span>${pct}%</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+    }
+
+    document.getElementById('btnPredictPid').addEventListener('click', async () => {
+      const mods = [];
+      if (document.getElementById('modText').checked) mods.push('text');
+      if (document.getElementById('modAudio').checked) mods.push('audio');
+      if (document.getElementById('modVisual').checked) mods.push('visual');
+      if (mods.length === 0) { alert('Select at least one modality.'); return; }
+
+      const btn = document.getElementById('btnPredictPid');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pid: Number(document.getElementById('pidSelect').value),
+            modalities: mods,
+            model: document.getElementById('modelSelect').value
+          })
+        });
+        const d = await res.json();
+        const box = document.getElementById('pidResult');
+        box.style.display = 'block';
+        const predCls = d.predicted_label === 1 ? 'pos' : 'neg';
+        const predTxt = d.predicted_label === 1 ? 'Depressed (1)' : 'Non-depressed (0)';
+        const trueTxt = d.true_label === 1 ? 'Depressed (1)' : 'Non-depressed (0)';
+        box.innerHTML = `
+          <div><strong>Prediction:</strong> <span class="pill ${predCls}">${predTxt}</span> &nbsp;|&nbsp; <strong>True:</strong> ${trueTxt} (${d.correct ? 'Match' : 'Mismatch'})</div>
+          <div style="margin-top:6px; font-size:0.88rem; color:#94a3b8;">Probability: <strong>${(d.probability * 100).toFixed(1)}%</strong> (calibrated threshold: ${(d.threshold * 100).toFixed(1)}%)</div>
+          ${renderWeights(d.modality_weights)}
+        `;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnPredictUpload').addEventListener('click', async () => {
+      const fT = document.getElementById('fileTranscript').files[0];
+      const fA = document.getElementById('fileCovarep').files[0];
+      const fV = document.getElementById('fileClnf').files[0];
+      if (!fT && !fA && !fV) { alert('Upload at least one modality file.'); return; }
+
+      const btn = document.getElementById('btnPredictUpload');
+      const box = document.getElementById('uploadResult');
+      btn.disabled = true;
+      btn.textContent = 'Extracting Features & Predicting...';
+      try {
+        const payload = {
+          model: document.getElementById('uploadModelSelect').value,
+          transcript: fT ? await fT.text() : null,
+          covarep: fA ? await fA.text() : null,
+          clnf: fV ? await fV.text() : null
+        };
+        const res = await fetch('/api/predict_upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        box.style.display = 'block';
+        if (!res.ok) {
+          box.innerHTML = `<div style="color:#fca5a5;"><strong>Error:</strong> ${d.error}</div>`;
+          return;
+        }
+        const predCls = d.predicted_label === 1 ? 'pos' : 'neg';
+        const predTxt = d.predicted_label === 1 ? 'Depressed (1)' : 'Non-depressed (0)';
+        box.innerHTML = `
+          <div><strong>Prediction:</strong> <span class="pill ${predCls}">${predTxt}</span> &nbsp;|&nbsp; <strong>Modalities:</strong> ${d.modalities_used.join(' + ')}</div>
+          <div style="margin-top:6px; font-size:0.88rem; color:#94a3b8;">Probability: <strong>${(d.probability * 100).toFixed(1)}%</strong> (calibrated threshold: ${(d.threshold * 100).toFixed(1)}%)</div>
+          ${renderWeights(d.modality_weights)}
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Multimodal Prediction';
+      }
+    });
+
+    const INTERVIEW_QUESTIONS = [
+      "Hi, I'm here for a brief check-in. How have things been going for you over the past couple of weeks?",
+      "How have you been sleeping lately—any trouble falling asleep, staying asleep, or sleeping too much?",
+      "What has your energy level felt like during the day?",
+      "Have you still been enjoying your usual hobbies, work, or time with friends?",
+      "How has your mood been—have you felt down, overwhelmed, or unusually stressed recently?",
+      "How is your focus and concentration on everyday tasks?",
+      "Who do you usually turn to when things feel tough, and how supported do you feel?",
+      "Thank you for sharing. Is there anything else on your mind today?"
+    ];
+    let chatTurn = 0;
+    let userUtterances = [];
+
+    function appendChat(role, text) {
+      const log = document.getElementById('chatLog');
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function initChat() {
+      chatTurn = 0;
+      userUtterances = [];
+      document.getElementById('chatLog').innerHTML = '';
+      document.getElementById('chatResult').style.display = 'none';
+      appendChat('bot', INTERVIEW_QUESTIONS[0]);
+    }
+
+    async function analyzeChat() {
+      if (userUtterances.length === 0) return;
+      const box = document.getElementById('chatResult');
+      box.style.display = 'block';
+      box.innerHTML = '<div style="color:#94a3b8;">Analyzing conversation...</div>';
+      const res = await fetch('/api/chat_analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          utterances: userUtterances,
+          model: document.getElementById('modelSelect').value
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        box.innerHTML = `<div style="color:#fca5a5;"><strong>Error:</strong> ${d.error}</div>`;
+        return;
+      }
+      const predCls = d.predicted_label === 1 ? 'pos' : 'neg';
+      const predTxt = d.predicted_label === 1 ? 'Elevated Depression Signal (1)' : 'Low Depression Signal (0)';
+      const crisisHtml = d.crisis_flag
+        ? `<div class="crisis-alert"><strong>Support Notice:</strong> If you are experiencing thoughts of self-harm or severe distress, please reach out to a trusted person or local crisis helpline (e.g., 988 in the US/Canada, 112/9152987821 in India, or emergency services).</div>`
+        : '';
+      box.innerHTML = `
+        <div><strong>Conversation Screening (${d.turns_analyzed} turns):</strong> <span class="pill ${predCls}">${predTxt}</span></div>
+        <div style="margin-top:6px; font-size:0.88rem; color:#94a3b8;">Probability: <strong>${(d.probability * 100).toFixed(1)}%</strong> (calibrated threshold: ${(d.threshold * 100).toFixed(1)}%) — <em>Research screening only, not a diagnosis.</em></div>
+        ${crisisHtml}
+      `;
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      appendChat('user', text);
+      userUtterances.push(text);
+      chatTurn += 1;
+      if (chatTurn < INTERVIEW_QUESTIONS.length) {
+        appendChat('bot', INTERVIEW_QUESTIONS[chatTurn]);
+      } else {
+        appendChat('bot', 'Thank you—the interview check-in is complete. Reviewing your conversation below.');
+      }
+      if (userUtterances.length >= 3) {
+        await analyzeChat();
+      }
+    }
+
+    document.getElementById('btnChatSend').addEventListener('click', sendChat);
+    document.getElementById('chatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendChat();
+    });
+    document.getElementById('btnChatAnalyze').addEventListener('click', analyzeChat);
+    document.getElementById('btnChatReset').addEventListener('click', initChat);
+
+    initChat();
+    loadParticipants();
+    loadSummaries();
+  </script>
+</body>
+</html>
