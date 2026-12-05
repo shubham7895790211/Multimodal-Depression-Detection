@@ -190,11 +190,15 @@
     </div>
 
     <div class="card" style="margin-bottom: 20px;">
-      <h2>3. Conversational Screening Chatbot (Ellie-Style Multi-Turn Interview)</h2>
-      <p class="subtitle" style="margin-bottom:10px;">Simulates a multi-turn clinical screening conversation and analyzes your accumulated responses with <code>DistilRoBERTa + RobustFusion</code> (live score updates after 3+ turns).</p>
+      <h2>3. Conversational Screening Chatbot &amp; Voice Agent (Ellie-Style)</h2>
+      <p class="subtitle" style="margin-bottom:10px;">Simulates a multi-turn screening conversation (type or use Voice Mode via Chrome/Edge mic + speech) and analyzes responses with <code>DistilRoBERTa + RobustFusion</code> (live score updates after 3+ turns).</p>
+      <div class="checks" style="margin-bottom:10px;">
+        <label><input type="checkbox" id="voiceTts" /> Speak Questions Aloud (TTS)</label>
+      </div>
       <div id="chatLog" class="chat-box"></div>
       <div class="chat-controls">
-        <input type="text" id="chatInput" placeholder="Type your reply and press Enter or Send..." />
+        <input type="text" id="chatInput" placeholder="Type your reply or click Speak Reply..." />
+        <button id="btnVoiceMic" class="btn-secondary">Speak Reply</button>
         <button id="btnChatSend">Send</button>
         <button id="btnChatAnalyze" class="btn-secondary">Analyze Now</button>
         <button id="btnChatReset" class="btn-secondary">Restart</button>
@@ -337,12 +341,22 @@
       log.scrollTop = log.scrollHeight;
     }
 
+    function speakQuestion(text) {
+      if (!document.getElementById('voiceTts').checked) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      window.speechSynthesis.speak(utter);
+    }
+
     function initChat() {
       chatTurn = 0;
       userUtterances = [];
       document.getElementById('chatLog').innerHTML = '';
       document.getElementById('chatResult').style.display = 'none';
       appendChat('bot', INTERVIEW_QUESTIONS[0]);
+      speakQuestion(INTERVIEW_QUESTIONS[0]);
     }
 
     async function analyzeChat() {
@@ -385,13 +399,49 @@
       chatTurn += 1;
       if (chatTurn < INTERVIEW_QUESTIONS.length) {
         appendChat('bot', INTERVIEW_QUESTIONS[chatTurn]);
+        speakQuestion(INTERVIEW_QUESTIONS[chatTurn]);
       } else {
-        appendChat('bot', 'Thank you—the interview check-in is complete. Reviewing your conversation below.');
+        const doneMsg = 'Thank you—the interview check-in is complete. Reviewing your conversation below.';
+        appendChat('bot', doneMsg);
+        speakQuestion(doneMsg);
       }
       if (userUtterances.length >= 3) {
         await analyzeChat();
       }
     }
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let activeRec = null;
+    document.getElementById('btnVoiceMic').addEventListener('click', () => {
+      if (!SpeechRec) {
+        alert('Browser SpeechRecognition is not supported here. Please use Chrome or Edge, or type your reply.');
+        return;
+      }
+      const btn = document.getElementById('btnVoiceMic');
+      if (activeRec) {
+        activeRec.stop();
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      activeRec = rec;
+      btn.textContent = 'Listening...';
+      rec.onresult = async (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        document.getElementById('chatInput').value = transcript;
+        await sendChat();
+      };
+      rec.onerror = (ev) => {
+        alert('Voice recognition error: ' + ev.error);
+      };
+      rec.onend = () => {
+        activeRec = null;
+        btn.textContent = 'Speak Reply';
+      };
+      rec.start();
+    });
 
     document.getElementById('btnChatSend').addEventListener('click', sendChat);
     document.getElementById('chatInput').addEventListener('keydown', (e) => {
