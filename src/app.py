@@ -220,7 +220,7 @@ def generate_llm_reply(
     """Call an OpenAI-compatible chat completions API if configured, else fallback."""
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     base_url = os.environ.get("LLM_BASE_URL", "").strip()
-    model = os.environ.get("LLM_MODEL", "gpt-4o-mini").strip()
+    model = os.environ.get("LLM_MODEL", "").strip()
     if not api_key or not base_url:
         return {"reply": fallback_question, "source": "scripted"}
 
@@ -229,9 +229,14 @@ def generate_llm_reply(
         endpoint = f"{endpoint}/chat/completions"
 
     messages = [{"role": "system", "content": _ELLIE_SYSTEM_PROMPT}] + history
-    body = json.dumps(
-        {"model": model, "messages": messages, "temperature": 0.7, "max_tokens": 120}
-    ).encode("utf-8")
+    req_payload: Dict[str, Any] = {
+        "messages": messages,
+        "temperature": 0.7,
+        "max_tokens": 120,
+    }
+    if model:
+        req_payload["model"] = model
+    body = json.dumps(req_payload).encode("utf-8")
     req = urllib.request.Request(
         endpoint,
         data=body,
