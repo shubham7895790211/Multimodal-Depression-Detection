@@ -101,3 +101,17 @@ def test_app_chat_analyze_and_crisis_flag(app_server: str) -> None:
     assert res["turns_analyzed"] == 2
     assert res["crisis_flag"] is True
     assert res["modality_weights"]["text"] == 1.0
+
+
+def test_app_chat_reply_fallback_when_unconfigured(app_server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    req = urllib.request.Request(
+        f"{app_server}/api/chat_reply",
+        data=json.dumps({"history": [{"role": "user", "content": "Hi"}], "fallback": "How have you been sleeping?"}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    res = json.loads(urllib.request.urlopen(req).read())
+    assert res["source"] == "scripted"
+    assert res["reply"] == "How have you been sleeping?"

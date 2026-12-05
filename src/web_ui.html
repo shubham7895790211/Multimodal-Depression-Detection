@@ -331,6 +331,7 @@
     ];
     let chatTurn = 0;
     let userUtterances = [];
+    let chatHistory = [];
 
     function appendChat(role, text) {
       const log = document.getElementById('chatLog');
@@ -353,6 +354,7 @@
     function initChat() {
       chatTurn = 0;
       userUtterances = [];
+      chatHistory = [{ role: 'assistant', content: INTERVIEW_QUESTIONS[0] }];
       document.getElementById('chatLog').innerHTML = '';
       document.getElementById('chatResult').style.display = 'none';
       appendChat('bot', INTERVIEW_QUESTIONS[0]);
@@ -396,15 +398,24 @@
       inp.value = '';
       appendChat('user', text);
       userUtterances.push(text);
+      chatHistory.push({ role: 'user', content: text });
       chatTurn += 1;
-      if (chatTurn < INTERVIEW_QUESTIONS.length) {
-        appendChat('bot', INTERVIEW_QUESTIONS[chatTurn]);
-        speakQuestion(INTERVIEW_QUESTIONS[chatTurn]);
-      } else {
-        const doneMsg = 'Thank you—the interview check-in is complete. Reviewing your conversation below.';
-        appendChat('bot', doneMsg);
-        speakQuestion(doneMsg);
-      }
+      const fallback = chatTurn < INTERVIEW_QUESTIONS.length
+        ? INTERVIEW_QUESTIONS[chatTurn]
+        : 'Thank you—the interview check-in is complete. Reviewing your conversation below.';
+      let botReply = fallback;
+      try {
+        const r = await fetch('/api/chat_reply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ history: chatHistory, fallback })
+        });
+        const rData = await r.json();
+        if (rData.reply) botReply = rData.reply;
+      } catch (_) {}
+      chatHistory.push({ role: 'assistant', content: botReply });
+      appendChat('bot', botReply);
+      speakQuestion(botReply);
       if (userUtterances.length >= 3) {
         await analyzeChat();
       }

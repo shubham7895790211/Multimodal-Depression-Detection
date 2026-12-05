@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import tempfile
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, Tuple
@@ -203,6 +205,53 @@ class InferenceState:
         return res
 
 
+_ELLIE_SYSTEM_PROMPT = (
+    "You are a warm, empathetic virtual interviewer conducting a brief wellbeing "
+    "check-in inspired by the DAIC-WOZ Ellie protocol. Acknowledge the user's "
+    "reply briefly and ask ONE short, natural, open-ended follow-up question "
+    "about mood, sleep, energy, daily interests, concentration, or stress. "
+    "Never diagnose, prescribe, or claim to be a clinician."
+)
+
+
+def generate_llm_reply(
+    history: list[Dict[str, str]], fallback_question: str
+) -> Dict[str, Any]:
+    """Call an OpenAI-compatible chat completions API if configured, else fallback."""
+    api_key = os.environ.get("LLM_API_KEY", "").strip()
+    base_url = os.environ.get("LLM_BASE_URL", "").strip()
+    model = os.environ.get("LLM_MODEL", "gpt-4o-mini").strip()
+    if not api_key or not base_url:
+        return {"reply": fallback_question, "source": "scripted"}
+
+    endpoint = base_url.rstrip("/")
+    if not endpoint.endswith("/chat/completions"):
+        endpoint = f"{endpoint}/chat/completions"
+
+    messages = [{"role": "system", "content": _ELLIE_SYSTEM_PROMPT}] + history
+    body = json.dumps(
+        {"model": model, "messages": messages, "temperature": 0.7, "max_tokens": 120}
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        text = payload["choices"][0]["message"]["content"].strip()
+        if text:
+            return {"reply": text, "source": "llm", "model": model}
+    except Exception as exc:
+        return {"reply": fallback_question, "source": "scripted", "error": str(exc)}
+    return {"reply": fallback_question, "source": "scripted"}
+
+
 def _read_summaries() -> list[Dict[str, str]]:
     rows: list[Dict[str, str]] = []
     sum_dir = PROJECT_ROOT / "results" / "summaries"
@@ -297,6 +346,12 @@ def make_handler(state: InferenceState):
                     res = state.predict_utterances(
                         list(data.get("utterances", [])),
                         str(data.get("model", "with_dropout")),
+                    )
+                    self._send_json(res)
+                elif self.path == "/api/chat_reply":
+                    res = generate_llm_reply(
+                        list(data.get("history", [])),
+                        str(data.get("fallback", "")),
                     )
                     self._send_json(res)
                 else:
