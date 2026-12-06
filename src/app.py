@@ -246,7 +246,7 @@ def generate_llm_reply(
     base_url = os.environ.get("LLM_BASE_URL", "").strip()
     if not base_url and api_key.startswith("freellmapi-"):
         base_url = "http://localhost:3001/v1"
-    model = os.environ.get("LLM_MODEL", "auto").strip() or "auto"
+    model = os.environ.get("LLM_MODEL", "auto:fast").strip() or "auto:fast"
     if not api_key or not base_url:
         msg = "Set LLM_API_KEY and LLM_BASE_URL before starting src.app"
         print(f"[chat_reply] scripted fallback: {msg}", flush=True)
@@ -265,7 +265,7 @@ def generate_llm_reply(
         "model": model,
         "messages": messages,
         "temperature": 0.5,
-        "max_tokens": 350,
+        "max_tokens": 180,
     }
     body = json.dumps(req_payload).encode("utf-8")
     req = urllib.request.Request(
@@ -279,7 +279,7 @@ def generate_llm_reply(
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=12) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         raw_text = payload["choices"][0]["message"]["content"]
         text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.S | re.I).strip()
