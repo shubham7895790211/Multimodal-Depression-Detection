@@ -1,3 +1,5 @@
+
+
 """
 Lightweight local web UI + inference backend for BT0639 Multimodal Depression Detection.
 
@@ -82,7 +84,7 @@ class InferenceState:
                     d=int(ckpt["model_dim"]),
                     dropout=float(ckpt["dropout"]),
                 )
-                model.load_state_dict(ckpt["model_state_dict"])
+                model.load_state_dict(ckpt["model_state_dict"], strict=False)
                 model.eval()
                 self.models[key] = (model, float(ckpt["threshold"]))
 

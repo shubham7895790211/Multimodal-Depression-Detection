@@ -102,14 +102,35 @@ def run_seed(args, splits, seed, device):
         model.train()
         for b in tr:
             b = {k: v.to(device) for k, v in b.items()}
+            if args.chunk_dropout > 0:
+                B, K = b["text"].shape[:2]
+                for i in range(B):
+                    if random.random() < args.chunk_dropout:
+                        n_keep = random.randint(1, min(4, K))
+                        keep_idx = sorted(random.sample(range(K), n_keep))
+                        rep_idx = [keep_idx[j * n_keep // K] for j in range(K)]
+                        for m in MODS:
+                            b[m][i] = b[m][i, rep_idx]
             avail = sample_availability(b["label"].shape[0], len(MODS), args.mod_dropout, device)
-            logits, _ = model({m: b[m] for m in MODS}, avail)
+            logits, _, aux_logits = model.forward_with_aux({m: b[m] for m in MODS}, avail)
             loss = focal_weighted_ce(logits, b["label"], cw, args.focal_gamma)
+            if args.aux_weight > 0:
+                aux_terms = []
+                for i, m in enumerate(MODS):
+                    mask_i = avail[:, i] > 0
+                    if mask_i.any():
+                        aux_terms.append(focal_weighted_ce(aux_logits[m][mask_i], b["label"][mask_i], cw, args.focal_gamma))
+                if aux_terms:
+                    loss = loss + args.aux_weight * (sum(aux_terms) / len(aux_terms))
             opt.zero_grad(); loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
         p, y = predict(model, dv, full, device)
-        th, f1 = best_threshold(p, y)
+        if args.th_mode == "prior":
+            th = float(np.clip(np.quantile(p, 1.0 - float(ytr.mean())), 0.1, 0.9))
+            f1 = float(f1_score(y, p >= th, average="macro", zero_division=0))
+        else:
+            th, f1 = best_threshold(p, y)
         if f1 > best:
             best, best_th = f1, th
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
@@ -147,6 +168,9 @@ def main():
     ap.add_argument("--dropout", type=float, default=0.3)
     ap.add_argument("--mod_dropout", type=float, default=0.3, help="prob. each modality is dropped in training")
     ap.add_argument("--focal_gamma", type=float, default=0.0, help="0 = weighted CE only")
+    ap.add_argument("--aux_weight", type=float, default=0.0, help="unimodal auxiliary supervision weight")
+    ap.add_argument("--th_mode", choices=["f1", "prior"], default="f1", help="dev threshold calibration method")
+    ap.add_argument("--chunk_dropout", type=float, default=0.0, help="prob. of simulating short 1-4 chunk conversations")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     ap.add_argument("--tag", default="run")
     ap.add_argument("--out_dir", default="results")

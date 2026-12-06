@@ -41,23 +41,19 @@ class RobustFusion(nn.Module):
                                            batch_first=True)
         self.mhan = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
         self.head = nn.Sequential(nn.LayerNorm(d), nn.Dropout(dropout), nn.Linear(d, 2))
+        self.aux_heads = nn.ModuleDict({m: nn.Linear(d, 2) for m in MODS})
 
-    def forward(self, batch, avail):
-        """Return (logits, modality_weights).
-
-        batch maps each modality to (B,K,D); avail is (B,M), where 1 means
-        present. Each row must contain at least one available modality.
-        Modality weights are normalized over available modalities and can be
-        inspected as a lightweight, model-level explanation (not a clinical
-        explanation or causal attribution).
-        """
+    def forward_with_aux(self, batch, avail):
+        """Return (logits, modality_weights, aux_logits_by_modality)."""
         if avail.ndim != 2 or avail.shape[1] != self.M:
             raise ValueError(f"avail must have shape (batch, {self.M})")
         if torch.any(avail.sum(dim=1) == 0):
             raise ValueError("Each sample must have at least one available modality.")
         embs = []
+        aux_logits = {}
         for i, m in enumerate(MODS):
             e = self.enc[m](batch[m])
+            aux_logits[m] = self.aux_heads[m](e)
             e = torch.where(avail[:, i:i + 1] > 0, e, self.missing[i].expand_as(e))
             embs.append(e)
         E = torch.stack(embs, 1)                                        # (B, M, d)
@@ -70,7 +66,19 @@ class RobustFusion(nn.Module):
         H = self.mhan(tokens, src_key_padding_mask=(avail == 0))
         w = avail.unsqueeze(-1)
         pooled = (H * w).sum(1) / w.sum(1).clamp(min=1)
-        return self.head(pooled), g
+        return self.head(pooled), g, aux_logits
+
+    def forward(self, batch, avail):
+        """Return (logits, modality_weights).
+
+        batch maps each modality to (B,K,D); avail is (B,M), where 1 means
+        present. Each row must contain at least one available modality.
+        Modality weights are normalized over available modalities and can be
+        inspected as a lightweight, model-level explanation (not a clinical
+        explanation or causal attribution).
+        """
+        logits, g, _ = self.forward_with_aux(batch, avail)
+        return logits, g
 
 
 def sample_availability(B, M, p_drop, device):
