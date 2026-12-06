@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -90,14 +91,17 @@ class InferenceState:
                 self.models[key] = (model, float(ckpt["threshold"]))
 
         self._text_encoder: Tuple[Any, Any] | None = None
+        self._enc_lock = threading.Lock()
 
     def _get_text_encoder(self) -> Tuple[Any, Any]:
         if self._text_encoder is None:
-            from transformers import AutoModel, AutoTokenizer
+            with self._enc_lock:
+                if self._text_encoder is None:
+                    from transformers import AutoModel, AutoTokenizer
 
-            tok = AutoTokenizer.from_pretrained("distilroberta-base")
-            enc = AutoModel.from_pretrained("distilroberta-base").eval()
-            self._text_encoder = (tok, enc)
+                    tok = AutoTokenizer.from_pretrained("distilroberta-base")
+                    enc = AutoModel.from_pretrained("distilroberta-base").eval()
+                    self._text_encoder = (tok, enc)
         return self._text_encoder
 
     @torch.no_grad()
@@ -404,6 +408,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     state = InferenceState(args.feature_dir)
+    threading.Thread(target=state._get_text_encoder, daemon=True).start()
     server = ThreadingHTTPServer((args.host, args.port), make_handler(state))
     has_key = bool(os.environ.get("LLM_API_KEY", "").strip())
     base_url = os.environ.get("LLM_BASE_URL", "").strip()

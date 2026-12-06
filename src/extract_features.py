@@ -117,8 +117,13 @@ def visual_features(path: str, segs: list, K: int) -> np.ndarray:
     """
     from src.preprocessing.landmarks import load_clnf_landmarks, LandmarkFormatError
 
-    # Read raw file to get timestamps
-    v = pd.read_csv(path, sep=None, engine="python", comment="#")
+    # Sniff first non-comment line so comma-separated real DAIC files use the fast C engine.
+    with open(path, "r", encoding="utf-8", errors="ignore") as fh:
+        header = next((ln for ln in fh if ln.strip() and not ln.lstrip().startswith("#")), "")
+    if "," in header:
+        v = pd.read_csv(path, sep=",", engine="c", comment="#", skipinitialspace=True)
+    else:
+        v = pd.read_csv(path, sep=r"\s+", engine="python", comment="#")
     v.columns = [str(c).strip().lower().rstrip(",") for c in v.columns]
 
     if "success" not in v.columns:
