@@ -654,6 +654,123 @@
     }
 
     /* ============================================================
+       Symptom Evidence Report
+       ============================================================ */
+    .evidence-section {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .evidence-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .evidence-header h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 650;
+    }
+    .evidence-counts {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .evidence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .evidence-card {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+    .evidence-card[open] {
+      border-color: var(--border-strong);
+    }
+    .evidence-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .evidence-summary::-webkit-details-marker { display: none; }
+    .evidence-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .evidence-name {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .evidence-expl {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+    .ev-badge {
+      flex-shrink: 0;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 650;
+    }
+    .ev-badge.found {
+      background: rgba(240, 141, 130, 0.16);
+      color: var(--signal-coral);
+      border: 1px solid rgba(240, 141, 130, 0.38);
+    }
+    .ev-badge.unclear {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.32);
+    }
+    .ev-badge.not-found {
+      background: rgba(143, 168, 164, 0.12);
+      color: var(--text-muted);
+      border: 1px solid rgba(143, 168, 164, 0.24);
+    }
+    .evidence-body {
+      padding: 0 13px 12px;
+      border-top: 1px solid rgba(130, 220, 192, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+    }
+    .quote-item {
+      background: var(--bg-secondary);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 6px;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+    }
+    .quote-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .quote-text {
+      color: var(--text-main);
+      font-style: italic;
+      word-break: break-word;
+    }
+
+    /* ============================================================
        Responsive Breakpoints
        ============================================================ */
     @media (max-width: 768px) {
@@ -1006,6 +1123,10 @@
 
       const metaExtra = options.metaText ? `<span>${escapeHtml(options.metaText)}</span>` : '';
 
+      const evidenceHtml = Array.isArray(data.symptom_evidence)
+        ? renderSymptomEvidenceReport(data.symptom_evidence)
+        : '';
+
       container.innerHTML = `
         <div class="result-header">
           <div class="score-block">
@@ -1031,6 +1152,7 @@
           ${metaExtra}
         </div>
         ${crisisHtml}
+        ${evidenceHtml}
       `;
 
       requestAnimationFrame(() => {
@@ -1038,6 +1160,59 @@
           el.style.width = `${el.dataset.targetWidth}%`;
         });
       });
+    }
+
+    function renderSymptomEvidenceReport(symptoms) {
+      const counts = { Found: 0, Unclear: 0, 'Not Found': 0 };
+      symptoms.forEach((s) => {
+        if (counts[s.status] !== undefined) counts[s.status] += 1;
+      });
+
+      const cardsHtml = symptoms.map((sym) => {
+        const badgeCls = sym.status === 'Found'
+          ? 'found'
+          : (sym.status === 'Unclear' ? 'unclear' : 'not-found');
+        const openAttr = sym.status === 'Found' ? 'open' : '';
+
+        let bodyContent = '';
+        if (sym.evidence && sym.evidence.length > 0) {
+          bodyContent = sym.evidence.map((ev) => `
+            <div class="quote-item">
+              <div class="quote-meta">
+                <span>Turn #${ev.turn}</span>
+                <span>Source: ${escapeHtml(ev.source || 'chatbot')}</span>
+                <span>Clarity: ${escapeHtml(ev.clarity || 'clear')}</span>
+              </div>
+              <div class="quote-text">"${escapeHtml(ev.statement)}"</div>
+            </div>
+          `).join('');
+        } else {
+          bodyContent = `<div class="section-desc" style="font-size:0.8rem;">${escapeHtml(sym.explanation)}</div>`;
+        }
+
+        return `
+          <details class="evidence-card" ${openAttr}>
+            <summary class="evidence-summary">
+              <div class="evidence-title-wrap">
+                <span class="evidence-name">${escapeHtml(sym.symptom_name)}</span>
+                <span class="evidence-expl">${escapeHtml(sym.explanation)}</span>
+              </div>
+              <span class="ev-badge ${badgeCls}">${escapeHtml(sym.status)}</span>
+            </summary>
+            <div class="evidence-body">${bodyContent}</div>
+          </details>
+        `;
+      }).join('');
+
+      return `
+        <div class="evidence-section">
+          <div class="evidence-header">
+            <h3>Symptom Evidence Report</h3>
+            <span class="evidence-counts">Found: ${counts.Found} · Unclear: ${counts.Unclear} · Not Found (Unknown): ${counts['Not Found']}</span>
+          </div>
+          <div class="evidence-list">${cardsHtml}</div>
+        </div>
+      `;
     }
 
     /* ============================================================

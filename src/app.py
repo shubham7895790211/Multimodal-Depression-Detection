@@ -39,6 +39,7 @@ from .extract_features import (
     visual_features,
 )
 from .model import RobustFusion
+from .symptom_evidence import extract_symptom_evidence
 
 _CRISIS_TERMS = (
     "suicide",
@@ -205,6 +206,7 @@ class InferenceState:
         joined = " ".join(cleaned).lower()
         res["turns_analyzed"] = len(cleaned)
         res["crisis_flag"] = any(term in joined for term in _CRISIS_TERMS)
+        res["symptom_evidence"] = extract_symptom_evidence(utterances, source="chatbot")
         return res
 
 

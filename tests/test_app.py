@@ -93,14 +93,21 @@ def test_app_predict_full_and_missing_modality(app_server: str) -> None:
 def test_app_chat_analyze_and_crisis_flag(app_server: str) -> None:
     req = urllib.request.Request(
         f"{app_server}/api/chat_analyze",
-        data=json.dumps({"utterances": ["I feel okay today.", "I want to die"], "model": "with_dropout"}).encode(),
+        data=json.dumps({"utterances": ["I feel okay today.", "I want to die", "I cannot sleep and feel exhausted."], "model": "with_dropout"}).encode(),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
     res = json.loads(urllib.request.urlopen(req).read())
-    assert res["turns_analyzed"] == 2
+    assert res["turns_analyzed"] == 3
     assert res["crisis_flag"] is True
     assert res["modality_weights"]["text"] == 1.0
+    assert len(res["symptom_evidence"]) == 8
+    by_id = {s["symptom_id"]: s for s in res["symptom_evidence"]}
+    assert by_id["sleep"]["status"] == "Found"
+    assert by_id["sleep"]["evidence"][0]["turn"] == 3
+    assert by_id["sleep"]["evidence"][0]["statement"] == "I cannot sleep and feel exhausted."
+    assert by_id["fatigue"]["status"] == "Found"
+    assert by_id["appetite"]["status"] == "Not Found"
 
 
 def test_app_chat_reply_fallback_when_unconfigured(app_server: str, monkeypatch: pytest.MonkeyPatch) -> None:
