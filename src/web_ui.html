@@ -3,245 +3,415 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BT0639 Multimodal Depression Detection — Demo</title>
+  <title>BT0639 Multimodal Depression Detection</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
+      --bg-1: #07131c;
+      --bg-2: #0d1f2d;
+      --surface: rgba(17, 34, 49, 0.78);
+      --surface-solid: #112231;
+      --surface-2: #0a1722;
+      --border: rgba(148, 163, 184, 0.16);
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --accent: #2dd4bf;
+      --accent-2: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 16px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
       color: var(--text);
-      line-height: 1.5;
-      padding: 24px;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(45, 212, 191, 0.14), transparent 60%),
+        radial-gradient(800px 500px at 95% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      padding: 20px 16px 40px;
+      line-height: 1.55;
     }
-    .container { max-width: 1040px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    .subtitle { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
-    .banner {
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.4);
+    .shell { max-width: 920px; margin: 0 auto; }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+      color: #042f2e; font-weight: 800; font-size: 1.15rem;
+      box-shadow: 0 8px 24px rgba(45, 212, 191, 0.22);
+    }
+    .brand h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 0.86rem; color: var(--muted); }
+    .notice-chip {
+      font-size: 0.78rem;
       color: #fde68a;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      margin-bottom: 20px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 18px;
-      margin-bottom: 20px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-    }
-    .card h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--accent); }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
-    select, textarea, button {
-      width: 100%;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0b1220;
-      color: var(--text);
-      padding: 9px 11px;
-      font-size: 0.92rem;
-    }
-    textarea { min-height: 92px; resize: vertical; font-family: inherit; }
-    .checks { display: flex; gap: 14px; margin: 8px 0 14px; flex-wrap: wrap; }
-    .checks label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
-    .checks input { width: auto; }
-    button {
-      margin-top: 10px;
-      background: var(--accent);
-      color: #082f49;
-      font-weight: 600;
-      border: none;
-      cursor: pointer;
-    }
-    button:hover { opacity: 0.92; }
-    button:disabled { opacity: 0.5; cursor: wait; }
-    .result {
-      margin-top: 14px;
-      padding: 12px;
-      border-radius: 8px;
-      background: #0b1220;
-      border: 1px solid var(--border);
-      display: none;
-    }
-    .pill {
-      display: inline-block;
-      padding: 2px 10px;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
     }
-    .pill.pos { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .pill.neg { background: rgba(34, 197, 94, 0.2); color: #86efac; }
-    .bar-row { margin-top: 8px; }
-    .bar-head { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); }
-    .bar-track { height: 8px; background: #1e293b; border-radius: 4px; overflow: hidden; margin-top: 3px; }
-    .bar-fill { height: 100%; background: var(--accent); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .chat-box {
-      background: #0b1220;
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      height: 240px;
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 140px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin: 0;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(45, 212, 191, 0.18), rgba(56, 189, 248, 0.16));
+      color: var(--text);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+    }
+    .panel { display: none; animation: fadeIn 0.2s ease; }
+    .panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-head h2 { margin: 0; font-size: 1.12rem; font-weight: 650; }
+    .hint { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+
+    label.field-label { display: block; font-size: 0.84rem; color: var(--muted); margin: 12px 0 6px; }
+    select, input[type="text"], input[type="file"] {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: wait; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #042f2e;
+    }
+    .btn-ghost {
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-full { width: 100%; margin-top: 14px; }
+
+    /* Toggle Pills */
+    .pill-checks { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; }
+    .pill-check {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 13px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 0.86rem; cursor: pointer; user-select: none;
+    }
+    .pill-check input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Chat */
+    .chat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      height: 310px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .msg { padding: 8px 12px; border-radius: 8px; max-width: 82%; font-size: 0.9rem; }
-    .msg.bot { background: #1e293b; align-self: flex-start; border: 1px solid var(--border); }
-    .msg.user { background: #0369a1; align-self: flex-end; color: #f8fafc; }
-    .chat-controls { display: flex; gap: 8px; }
-    .chat-controls input {
-      flex: 1;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0b1220;
-      color: var(--text);
-      padding: 9px 11px;
+    .msg {
+      padding: 10px 14px;
+      border-radius: 14px;
+      max-width: 80%;
       font-size: 0.92rem;
+      line-height: 1.45;
     }
-    .chat-controls button { width: auto; margin-top: 0; padding: 9px 14px; }
-    .btn-secondary { background: #334155; color: var(--text); }
+    .msg.bot {
+      background: #172c3d;
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      background: linear-gradient(135deg, #0d9488, #0284c7);
+      color: #f8fafc;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chat-controls input[type="text"] { flex: 1; min-width: 200px; }
+    .mic-listening {
+      background: rgba(248, 113, 113, 0.2) !important;
+      border-color: rgba(248, 113, 113, 0.55) !important;
+      color: #fecaca !important;
+    }
+
+    /* Results */
+    .result {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 650;
+    }
+    .badge.low { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+    .badge.elevated { background: rgba(248, 113, 113, 0.2); color: #fca5a5; }
+    .meter-wrap { margin-top: 10px; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .meter-track { height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.35s ease; }
+
+    .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .upload-tile {
+      background: var(--surface-2);
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .upload-tile strong { display: block; font-size: 0.88rem; margin-bottom: 4px; }
+    .upload-tile span { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; }
+
     .crisis-alert {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.5);
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(248, 113, 113, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
       color: #fecaca;
       font-size: 0.86rem;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px 10px 28px; }
+      .card { padding: 16px; }
+      .chat-box { height: 260px; }
+      .msg { max-width: 90%; }
+      .chat-controls button { flex: 1; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>BT0639 Multimodal Depression Detection</h1>
-    <p class="subtitle">Local evaluation UI for Paper B (<code>RobustFusion</code>) &amp; Paper A (<code>PaperACNNLSTM</code>) on DAIC-WOZ</p>
-    <div class="banner">
-      <strong>Research Prototype Notice:</strong> Trained on 107 DAIC-WOZ interviews. Outputs reflect statistical patterns on benchmark features, not a clinical diagnosis.
-    </div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>MindPulse</h1>
+          <p>Multimodal Wellbeing &amp; Early Screening Assistant</p>
+        </div>
+      </div>
+      <div class="notice-chip">Wellbeing screening prototype — not a medical diagnosis</div>
+    </header>
 
-    <div class="grid">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tab-chat">Guided Check-In (Voice &amp; Chat)</button>
+      <button class="tab-btn" data-tab="tab-upload">Session File Screening</button>
+      <button class="tab-btn" data-tab="tab-profiles">Sample Profiles</button>
+    </nav>
+
+    <!-- Tab 1: Guided Check-In -->
+    <section id="tab-chat" class="panel active">
       <div class="card">
-        <h2>1. Test Held-Out Participant (DAIC-WOZ)</h2>
-        <label for="modelSelect">Model Checkpoint</label>
-        <select id="modelSelect">
-          <option value="with_dropout">Paper B — With Modality Dropout (0.3, seed 2)</option>
-          <option value="no_dropout">Paper B — Without Modality Dropout (0.0, seed 1)</option>
-        </select>
+        <div class="card-head">
+          <h2>Conversational Check-In</h2>
+          <label class="pill-check" style="margin:0;">
+            <input type="checkbox" id="voiceTts" /> Speak Questions Aloud
+          </label>
+        </div>
+        <p class="hint">Share how you have been feeling over a few turns—by typing or speaking. Your wellbeing indicator updates automatically after 3 replies.</p>
 
-        <label for="pidSelect">Participant (Held-Out Test Split, n=47)</label>
-        <select id="pidSelect"></select>
+        <div id="chatLog" class="chat-box"></div>
+        <div class="chat-controls">
+          <input type="text" id="chatInput" placeholder="Type your reply or tap Speak Reply..." />
+          <button id="btnVoiceMic" class="btn btn-ghost">Speak Reply</button>
+          <button id="btnChatSend" class="btn btn-primary">Send</button>
+          <button id="btnChatAnalyze" class="btn btn-ghost">Analyze</button>
+          <button id="btnChatReset" class="btn btn-ghost">Restart</button>
+        </div>
+        <div id="chatModeStatus" style="margin-top:8px; font-size:0.78rem; color:var(--muted);"></div>
+        <div id="chatResult" class="result"></div>
+      </div>
+    </section>
 
-        <label>Active Modalities (Toggle to test missing-modality robustness)</label>
-        <div class="checks">
-          <label><input type="checkbox" id="modText" checked /> Text</label>
-          <label><input type="checkbox" id="modAudio" checked /> Audio</label>
-          <label><input type="checkbox" id="modVisual" checked /> Visual</label>
+    <!-- Tab 2: Session File Upload -->
+    <section id="tab-upload" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Session File Screening</h2>
+        </div>
+        <p class="hint">Upload any 1, 2, or all 3 session files to run multimodal screening.</p>
+
+        <div class="upload-grid">
+          <div class="upload-tile">
+            <strong>Text / Transcript</strong>
+            <span>Plain <code>.txt</code> or transcript <code>.csv</code></span>
+            <input type="file" id="fileTranscript" accept=".txt,.csv,.tsv,.md" />
+          </div>
+          <div class="upload-tile">
+            <strong>Voice Audio Features</strong>
+            <span>Acoustic feature <code>.csv</code></span>
+            <input type="file" id="fileCovarep" accept=".csv" />
+          </div>
+          <div class="upload-tile">
+            <strong>Facial Landmark Cues</strong>
+            <span>3D facial tracking <code>.txt</code></span>
+            <input type="file" id="fileClnf" accept=".txt,.csv" />
+          </div>
         </div>
 
-        <button id="btnPredictPid">Run Participant Prediction</button>
-        <div id="pidResult" class="result"></div>
-      </div>
-
-      <div class="card">
-        <h2>2. Custom Multimodal Session Upload</h2>
-        <label for="uploadModelSelect">Model Checkpoint</label>
-        <select id="uploadModelSelect">
-          <option value="with_dropout">Paper B — With Modality Dropout (0.3, seed 2)</option>
-          <option value="no_dropout">Paper B — Without Modality Dropout (0.0, seed 1)</option>
-        </select>
-
-        <label for="fileTranscript">Text / Transcript (<code>.txt</code> or <code>*_TRANSCRIPT.csv</code>, optional)</label>
-        <input type="file" id="fileTranscript" accept=".txt,.csv,.tsv,.md" />
-
-        <label for="fileCovarep">Audio Features (<code>*_COVAREP.csv</code>, optional)</label>
-        <input type="file" id="fileCovarep" accept=".csv" />
-
-        <label for="fileClnf">Visual 3D Landmarks (<code>*_CLNF_features3D.txt</code>, optional)</label>
-        <input type="file" id="fileClnf" accept=".txt,.csv" />
-
-        <button id="btnPredictUpload">Run Multimodal Prediction</button>
+        <button id="btnPredictUpload" class="btn btn-primary btn-full">Analyze Session Files</button>
         <div id="uploadResult" class="result"></div>
       </div>
-    </div>
+    </section>
 
-    <div class="card" style="margin-bottom: 20px;">
-      <h2>3. Conversational Screening Chatbot &amp; Voice Agent (Ellie-Style)</h2>
-      <p class="subtitle" style="margin-bottom:10px;">Simulates a multi-turn screening conversation (type or use Voice Mode via Chrome/Edge mic + speech) and analyzes responses with <code>DistilRoBERTa + RobustFusion</code> (live score updates after 3+ turns).</p>
-      <div class="checks" style="margin-bottom:10px;">
-        <label><input type="checkbox" id="voiceTts" /> Speak Questions Aloud (TTS)</label>
-      </div>
-      <div id="chatLog" class="chat-box"></div>
-      <div class="chat-controls">
-        <input type="text" id="chatInput" placeholder="Type your reply or click Speak Reply..." />
-        <button id="btnVoiceMic" class="btn-secondary">Speak Reply</button>
-        <button id="btnChatSend">Send</button>
-        <button id="btnChatAnalyze" class="btn-secondary">Analyze Now</button>
-        <button id="btnChatReset" class="btn-secondary">Restart</button>
-      </div>
-      <div id="chatModeStatus" style="margin-top:6px; font-size:0.8rem; color:#94a3b8;"></div>
-      <div id="chatResult" class="result"></div>
-    </div>
+    <!-- Tab 3: Sample Profiles -->
+    <section id="tab-profiles" class="panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>Sample Session Profiles</h2>
+        </div>
+        <p class="hint">Explore recorded session profiles and toggle individual input channels on or off to see how the system adapts when channels are unavailable.</p>
 
-    <div class="card">
-      <h2>Held-Out Test Benchmark Summary (DAIC-WOZ, n=47)</h2>
-      <div id="summaryTable">Loading summaries...</div>
-    </div>
+        <label class="field-label" for="pidSelect">Select Session Profile</label>
+        <select id="pidSelect"></select>
+
+        <label class="field-label">Active Input Channels</label>
+        <div class="pill-checks">
+          <label class="pill-check"><input type="checkbox" id="modText" checked /> Speech Text</label>
+          <label class="pill-check"><input type="checkbox" id="modAudio" checked /> Voice Audio</label>
+          <label class="pill-check"><input type="checkbox" id="modVisual" checked /> Facial Cues</label>
+        </div>
+
+        <button id="btnPredictPid" class="btn btn-primary btn-full">Run Screening</button>
+        <div id="pidResult" class="result"></div>
+      </div>
+    </section>
   </div>
 
   <script>
+    const DEFAULT_MODEL = 'with_dropout';
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function renderWeights(weights) {
+      const names = { text: 'Speech Text', audio: 'Voice Audio', visual: 'Facial Cues' };
+      return Object.entries(weights).map(([m, w]) => {
+        const pct = (w * 100).toFixed(1);
+        return `<div class="meter-wrap">
+          <div class="meter-label"><span>Channel contribution: ${names[m] || m}</span><span>${pct}%</span></div>
+          <div class="meter-track"><div class="meter-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderScoreCard(d, extraHtml = '') {
+      const isElevated = d.predicted_label === 1;
+      const cls = isElevated ? 'elevated' : 'low';
+      const label = isElevated ? 'Elevated Depression Signal' : 'Low Depression Signal';
+      const pct = (d.probability * 100).toFixed(1);
+      return `
+        <div class="result-top">
+          <span class="badge ${cls}">${label}</span>
+          ${extraHtml}
+        </div>
+        <div class="meter-wrap">
+          <div class="meter-label"><span>Estimated Risk Score</span><span><strong>${pct}%</strong></span></div>
+          <div class="meter-track"><div class="meter-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }
+
+    // Load sample profiles
     async function loadParticipants() {
       const res = await fetch('/api/participants');
       const data = await res.json();
       const sel = document.getElementById('pidSelect');
       sel.innerHTML = data.participants.map(p =>
-        `<option value="${p.pid}">PID ${p.pid} (True PHQ-8 Binary: ${p.label === 1 ? 'Depressed (1)' : 'Non-depressed (0)'})</option>`
+        `<option value="${p.pid}">Session Profile #${p.pid}</option>`
       ).join('');
-    }
-
-    async function loadSummaries() {
-      const res = await fetch('/api/summaries');
-      const data = await res.json();
-      let html = '<table><thead><tr><th>Model / Subset</th><th>Macro-F1</th><th>ROC-AUC</th><th>PR-AUC</th></tr></thead><tbody>';
-      for (const row of data.rows) {
-        html += `<tr><td>${row.name}</td><td>${row.f1}</td><td>${row.auc}</td><td>${row.pr_auc}</td></tr>`;
-      }
-      html += '</tbody></table>';
-      document.getElementById('summaryTable').innerHTML = html;
-    }
-
-    function renderWeights(weights) {
-      return Object.entries(weights).map(([m, w]) => {
-        const pct = (w * 100).toFixed(1);
-        return `<div class="bar-row">
-          <div class="bar-head"><span>Gate weight: ${m}</span><span>${pct}%</span></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-        </div>`;
-      }).join('');
     }
 
     document.getElementById('btnPredictPid').addEventListener('click', async () => {
@@ -249,7 +419,7 @@
       if (document.getElementById('modText').checked) mods.push('text');
       if (document.getElementById('modAudio').checked) mods.push('audio');
       if (document.getElementById('modVisual').checked) mods.push('visual');
-      if (mods.length === 0) { alert('Select at least one modality.'); return; }
+      if (mods.length === 0) { alert('Select at least one input channel.'); return; }
 
       const btn = document.getElementById('btnPredictPid');
       btn.disabled = true;
@@ -260,38 +430,34 @@
           body: JSON.stringify({
             pid: Number(document.getElementById('pidSelect').value),
             modalities: mods,
-            model: document.getElementById('modelSelect').value
+            model: DEFAULT_MODEL
           })
         });
         const d = await res.json();
         const box = document.getElementById('pidResult');
         box.style.display = 'block';
-        const predCls = d.predicted_label === 1 ? 'pos' : 'neg';
-        const predTxt = d.predicted_label === 1 ? 'Depressed (1)' : 'Non-depressed (0)';
-        const trueTxt = d.true_label === 1 ? 'Depressed (1)' : 'Non-depressed (0)';
-        box.innerHTML = `
-          <div><strong>Prediction:</strong> <span class="pill ${predCls}">${predTxt}</span> &nbsp;|&nbsp; <strong>True:</strong> ${trueTxt} (${d.correct ? 'Match' : 'Mismatch'})</div>
-          <div style="margin-top:6px; font-size:0.88rem; color:#94a3b8;">Probability: <strong>${(d.probability * 100).toFixed(1)}%</strong> (calibrated threshold: ${(d.threshold * 100).toFixed(1)}%)</div>
-          ${renderWeights(d.modality_weights)}
-        `;
+        const ref = d.true_label === 1 ? 'Reference: Elevated' : 'Reference: Low';
+        box.innerHTML = renderScoreCard(d, `<span style="font-size:0.84rem; color:var(--muted);">${ref}</span>`)
+          + renderWeights(d.modality_weights);
       } finally {
         btn.disabled = false;
       }
     });
 
+    // File upload
     document.getElementById('btnPredictUpload').addEventListener('click', async () => {
       const fT = document.getElementById('fileTranscript').files[0];
       const fA = document.getElementById('fileCovarep').files[0];
       const fV = document.getElementById('fileClnf').files[0];
-      if (!fT && !fA && !fV) { alert('Upload at least one modality file.'); return; }
+      if (!fT && !fA && !fV) { alert('Upload at least one session file.'); return; }
 
       const btn = document.getElementById('btnPredictUpload');
       const box = document.getElementById('uploadResult');
       btn.disabled = true;
-      btn.textContent = 'Extracting Features & Predicting...';
+      btn.textContent = 'Analyzing...';
       try {
         const payload = {
-          model: document.getElementById('uploadModelSelect').value,
+          model: DEFAULT_MODEL,
           transcript: fT ? await fT.text() : null,
           covarep: fA ? await fA.text() : null,
           clnf: fV ? await fV.text() : null
@@ -307,19 +473,15 @@
           box.innerHTML = `<div style="color:#fca5a5;"><strong>Error:</strong> ${d.error}</div>`;
           return;
         }
-        const predCls = d.predicted_label === 1 ? 'pos' : 'neg';
-        const predTxt = d.predicted_label === 1 ? 'Depressed (1)' : 'Non-depressed (0)';
-        box.innerHTML = `
-          <div><strong>Prediction:</strong> <span class="pill ${predCls}">${predTxt}</span> &nbsp;|&nbsp; <strong>Modalities:</strong> ${d.modalities_used.join(' + ')}</div>
-          <div style="margin-top:6px; font-size:0.88rem; color:#94a3b8;">Probability: <strong>${(d.probability * 100).toFixed(1)}%</strong> (calibrated threshold: ${(d.threshold * 100).toFixed(1)}%)</div>
-          ${renderWeights(d.modality_weights)}
-        `;
+        box.innerHTML = renderScoreCard(d, `<span style="font-size:0.84rem; color:var(--muted);">Channels: ${d.modalities_used.join(', ')}</span>`)
+          + renderWeights(d.modality_weights);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Run Multimodal Prediction';
+        btn.textContent = 'Analyze Session Files';
       }
     });
 
+    // Guided Check-In (Chat & Voice)
     const INTERVIEW_QUESTIONS = [
       "Hi, I'm here for a brief check-in. How have things been going for you over the past couple of weeks?",
       "How have you been sleeping lately—any trouble falling asleep, staying asleep, or sleeping too much?",
@@ -358,6 +520,7 @@
       chatHistory = [{ role: 'assistant', content: INTERVIEW_QUESTIONS[0] }];
       document.getElementById('chatLog').innerHTML = '';
       document.getElementById('chatResult').style.display = 'none';
+      document.getElementById('chatModeStatus').textContent = '';
       appendChat('bot', INTERVIEW_QUESTIONS[0]);
       speakQuestion(INTERVIEW_QUESTIONS[0]);
     }
@@ -366,30 +529,22 @@
       if (userUtterances.length === 0) return;
       const box = document.getElementById('chatResult');
       box.style.display = 'block';
-      box.innerHTML = '<div style="color:#94a3b8;">Analyzing conversation...</div>';
+      box.innerHTML = '<div style="color:var(--muted);">Evaluating conversation...</div>';
       const res = await fetch('/api/chat_analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          utterances: userUtterances,
-          model: document.getElementById('modelSelect').value
-        })
+        body: JSON.stringify({ utterances: userUtterances, model: DEFAULT_MODEL })
       });
       const d = await res.json();
       if (!res.ok) {
         box.innerHTML = `<div style="color:#fca5a5;"><strong>Error:</strong> ${d.error}</div>`;
         return;
       }
-      const predCls = d.predicted_label === 1 ? 'pos' : 'neg';
-      const predTxt = d.predicted_label === 1 ? 'Elevated Depression Signal (1)' : 'Low Depression Signal (0)';
       const crisisHtml = d.crisis_flag
         ? `<div class="crisis-alert"><strong>Support Notice:</strong> If you are experiencing thoughts of self-harm or severe distress, please reach out to a trusted person or local crisis helpline (e.g., 988 in the US/Canada, 112/9152987821 in India, or emergency services).</div>`
         : '';
-      box.innerHTML = `
-        <div><strong>Conversation Screening (${d.turns_analyzed} turns):</strong> <span class="pill ${predCls}">${predTxt}</span></div>
-        <div style="margin-top:6px; font-size:0.88rem; color:#94a3b8;">Probability: <strong>${(d.probability * 100).toFixed(1)}%</strong> (calibrated threshold: ${(d.threshold * 100).toFixed(1)}%) — <em>Research screening only, not a diagnosis.</em></div>
-        ${crisisHtml}
-      `;
+      box.innerHTML = renderScoreCard(d, `<span style="font-size:0.84rem; color:var(--muted);">${d.turns_analyzed} responses analyzed</span>`)
+        + crisisHtml;
     }
 
     async function sendChat() {
@@ -403,7 +558,7 @@
       chatTurn += 1;
       const fallback = chatTurn < INTERVIEW_QUESTIONS.length
         ? INTERVIEW_QUESTIONS[chatTurn]
-        : 'Thank you—the interview check-in is complete. Reviewing your conversation below.';
+        : 'Thank you—your check-in is complete. Reviewing your responses below.';
       let botReply = fallback;
       const statusEl = document.getElementById('chatModeStatus');
       try {
@@ -415,13 +570,12 @@
         const rData = await r.json();
         if (rData.reply) botReply = rData.reply;
         if (rData.source === 'llm') {
-          statusEl.textContent = `Interviewer mode: Live LLM (${rData.model})`;
+          statusEl.textContent = 'Assistant mode: Adaptive AI';
         } else {
-          const detail = rData.error || rData.reason || 'unconfigured';
-          statusEl.textContent = `Interviewer mode: Scripted fallback (${detail})`;
+          statusEl.textContent = 'Assistant mode: Guided check-in';
         }
-      } catch (err) {
-        statusEl.textContent = `Interviewer mode: Scripted fallback (${err})`;
+      } catch (_) {
+        statusEl.textContent = 'Assistant mode: Guided check-in';
       }
       chatHistory.push({ role: 'assistant', content: botReply });
       appendChat('bot', botReply);
@@ -435,31 +589,27 @@
     let activeRec = null;
     document.getElementById('btnVoiceMic').addEventListener('click', () => {
       if (!SpeechRec) {
-        alert('Browser SpeechRecognition is not supported here. Please use Chrome or Edge, or type your reply.');
+        alert('Voice input requires Chrome or Edge. You can type your reply instead.');
         return;
       }
       const btn = document.getElementById('btnVoiceMic');
-      if (activeRec) {
-        activeRec.stop();
-        return;
-      }
+      if (activeRec) { activeRec.stop(); return; }
       const rec = new SpeechRec();
       rec.lang = 'en-US';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       activeRec = rec;
       btn.textContent = 'Listening...';
+      btn.classList.add('mic-listening');
       rec.onresult = async (ev) => {
-        const transcript = ev.results[0][0].transcript;
-        document.getElementById('chatInput').value = transcript;
+        document.getElementById('chatInput').value = ev.results[0][0].transcript;
         await sendChat();
       };
-      rec.onerror = (ev) => {
-        alert('Voice recognition error: ' + ev.error);
-      };
+      rec.onerror = (ev) => { alert('Voice recognition error: ' + ev.error); };
       rec.onend = () => {
         activeRec = null;
         btn.textContent = 'Speak Reply';
+        btn.classList.remove('mic-listening');
       };
       rec.start();
     });
@@ -473,7 +623,6 @@
 
     initChat();
     loadParticipants();
-    loadSummaries();
   </script>
 </body>
 </html>
