@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import tempfile
+import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -375,7 +376,11 @@ def make_handler(state: InferenceState):
                 else:
                     self._send_json({"error": "Not found"}, status=404)
             except Exception as exc:
-                self._send_json({"error": str(exc)}, status=400)
+                print(f"[POST {self.path}] error: {type(exc).__name__}: {exc}", flush=True)
+                try:
+                    self._send_json({"error": str(exc)}, status=400)
+                except (ConnectionAbortedError, BrokenPipeError):
+                    pass
 
         def log_message(self, format: str, *args: Any) -> None:
             return  # keep console clean
