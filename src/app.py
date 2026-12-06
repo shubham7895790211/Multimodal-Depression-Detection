@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import tempfile
 import threading
 import urllib.error
@@ -225,11 +226,15 @@ class InferenceState:
 
 
 _ELLIE_SYSTEM_PROMPT = (
-    "You are a warm, empathetic virtual interviewer conducting a brief wellbeing "
-    "check-in inspired by the DAIC-WOZ Ellie protocol. Acknowledge the user's "
-    "reply briefly and ask ONE short, natural, open-ended follow-up question "
-    "about mood, sleep, energy, daily interests, concentration, or stress. "
-    "Never diagnose, prescribe, or claim to be a clinician."
+    "You are MindPulse, a warm, focused wellbeing check-in interviewer. "
+    "Respond in 1 to 2 complete plain-text sentences only (no markdown, no bullet "
+    "points, no <think> tags). First, briefly acknowledge what the user just shared. "
+    "Second, ask ONE clear, open-ended question about a PHQ-8 wellbeing area not "
+    "yet covered in the conversation: (1) interest or enjoyment in activities, "
+    "(2) mood or feeling down, (3) sleep quality, (4) energy or fatigue, "
+    "(5) appetite, (6) self-worth or guilt, (7) concentration, or "
+    "(8) restlessness or feeling slowed down. Always finish your sentence and end "
+    "with a question mark. Never diagnose, prescribe, or claim to be a clinician."
 )
 
 
@@ -259,8 +264,8 @@ def generate_llm_reply(
     req_payload: Dict[str, Any] = {
         "model": model,
         "messages": messages,
-        "temperature": 0.7,
-        "max_tokens": 120,
+        "temperature": 0.5,
+        "max_tokens": 350,
     }
     body = json.dumps(req_payload).encode("utf-8")
     req = urllib.request.Request(
@@ -276,8 +281,9 @@ def generate_llm_reply(
     try:
         with urllib.request.urlopen(req, timeout=45) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-        text = payload["choices"][0]["message"]["content"].strip()
-        if text:
+        raw_text = payload["choices"][0]["message"]["content"]
+        text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.S | re.I).strip()
+        if len(text) >= 12:
             return {"reply": text, "source": "llm", "model": model}
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="ignore")[:300]
