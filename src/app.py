@@ -224,10 +224,12 @@ def generate_llm_reply(
         base_url = "http://localhost:3001/v1"
     model = os.environ.get("LLM_MODEL", "auto").strip() or "auto"
     if not api_key or not base_url:
+        msg = "Set LLM_API_KEY and LLM_BASE_URL before starting src.app"
+        print(f"[chat_reply] scripted fallback: {msg}", flush=True)
         return {
             "reply": fallback_question,
             "source": "scripted",
-            "reason": "Set LLM_API_KEY and LLM_BASE_URL before starting src.app",
+            "reason": msg,
         }
 
     endpoint = base_url.rstrip("/")
@@ -248,6 +250,7 @@ def generate_llm_reply(
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
+            "User-Agent": "MindPulse/1.0",
         },
         method="POST",
     )
@@ -257,7 +260,12 @@ def generate_llm_reply(
         text = payload["choices"][0]["message"]["content"].strip()
         if text:
             return {"reply": text, "source": "llm", "model": model}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="ignore")[:300]
+        print(f"[chat_reply] HTTP {exc.code} from {endpoint}: {detail}", flush=True)
+        return {"reply": fallback_question, "source": "scripted", "error": f"HTTP {exc.code}: {detail}"}
     except Exception as exc:
+        print(f"[chat_reply] error calling {endpoint}: {exc}", flush=True)
         return {"reply": fallback_question, "source": "scripted", "error": str(exc)}
     return {"reply": fallback_question, "source": "scripted"}
 
@@ -388,6 +396,12 @@ def main(argv: list[str] | None = None) -> None:
 
     state = InferenceState(args.feature_dir)
     server = ThreadingHTTPServer((args.host, args.port), make_handler(state))
+    has_key = bool(os.environ.get("LLM_API_KEY", "").strip())
+    base_url = os.environ.get("LLM_BASE_URL", "").strip()
+    if has_key:
+        print(f"LLM interviewer: enabled (base_url={base_url or 'http://localhost:3001/v1'}, model={os.environ.get('LLM_MODEL', 'auto')})", flush=True)
+    else:
+        print("LLM interviewer: scripted fallback (LLM_API_KEY not set in this shell)", flush=True)
     print(f"Serving depression detection UI at http://{args.host}:{args.port}", flush=True)
     try:
         server.serve_forever()
