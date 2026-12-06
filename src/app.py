@@ -169,6 +169,11 @@ class InferenceState:
                 modalities.append("text")
 
             if covarep_text and covarep_text.strip():
+                first_audio = covarep_text.lstrip().splitlines()[0].lower()
+                if "speaker" in first_audio or "start_time" in first_audio or "timestamp" in first_audio:
+                    raise ValueError(
+                        "The file in 'Voice Audio Features' appears to be a transcript or facial landmark file, not a numeric audio feature CSV (*_COVAREP.csv)."
+                    )
                 ap = tmp / "upload_COVAREP.csv"
                 ap.write_text(covarep_text, encoding="utf-8")
                 raw_a = audio_features(str(ap), segs, self.K)
@@ -177,6 +182,11 @@ class InferenceState:
                 modalities.append("audio")
 
             if clnf_text and clnf_text.strip():
+                first_vis = clnf_text.lstrip().splitlines()[0].lower()
+                if "speaker" in first_vis and "start_time" in first_vis:
+                    raise ValueError(
+                        "The file in 'Facial Cues' appears to be a transcript file, not a 3D facial landmark file (*_CLNF_features3D.txt)."
+                    )
                 vp = tmp / "upload_CLNF_features3D.txt"
                 vp.write_text(clnf_text, encoding="utf-8")
                 raw_v = visual_features(str(vp), segs, self.K)
